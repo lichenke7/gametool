@@ -28,7 +28,8 @@ fun HomeScreen(
     val friends by viewModel.friends.collectAsState()
     val sentTodayCount by viewModel.todaySentCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-
+    // 在 HomeScreen 内部新增一个控制重置确认弹窗的状态
+    var showResetConfirmDialog by remember { mutableStateOf(false) }
     // 监听超限提示
     LaunchedEffect(Unit) {
         viewModel.messageEvent.collect { msg ->
@@ -55,14 +56,22 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    // 只有处于编辑状态时，才显示重置/刷新按钮
+                    if (isEditMode) {
+                        IconButton(onClick = { showResetConfirmDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "重置今日"
+                            )
+                        }
+                    }
+
+                    // 编辑模式开关
                     IconButton(onClick = { isEditMode = !isEditMode }) {
                         Icon(
                             imageVector = if (isEditMode) Icons.Default.Done else Icons.Default.Edit,
                             contentDescription = if (isEditMode) "完成" else "编辑"
                         )
-                    }
-                    IconButton(onClick = { viewModel.resetDaily() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "重置今日")
                     }
                 }
             )
@@ -135,6 +144,33 @@ fun HomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
+    // 重置二次确认弹窗（放在 Scaffold 外面）
+    if (showResetConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmDialog = false },
+            title = { Text("确认重置今日状态？") },
+            text = { Text("将所有好友的「今日已送」和「今日已收」重置为未完成，历史累计次数和最近日期会保留。") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.resetDaily()
+                        showResetConfirmDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("确认重置")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirmDialog = false }) {
                     Text("取消")
                 }
             }
