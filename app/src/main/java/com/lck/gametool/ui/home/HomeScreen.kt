@@ -22,19 +22,38 @@ import com.lck.gametool.data.Friend
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onFriendClick: (Long) -> Unit = {}, // 新增跳转回调
+    onFriendClick: (Long) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val friends by viewModel.friends.collectAsState()
+    val sentTodayCount by viewModel.todaySentCount.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // 监听超限提示
+    LaunchedEffect(Unit) {
+        viewModel.messageEvent.collect { msg ->
+            snackbarHostState.showSnackbar(
+                message = msg,
+                duration = SnackbarDuration.Short
+            )
+        }
+    }
 
     var isEditMode by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var editingLevelFriend by remember { mutableStateOf<Friend?>(null) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("好友礼物") },
+                title = {
+                    if (isEditMode) {
+                        Text("编辑模式 (已送 $sentTodayCount/${HomeViewModel.MAX_DAILY_SEND})")
+                    } else {
+                        Text("好友礼物")
+                    }
+                },
                 actions = {
                     IconButton(onClick = { isEditMode = !isEditMode }) {
                         Icon(
@@ -57,7 +76,7 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues) // <-- 确保加上这一行！
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -75,7 +94,7 @@ fun HomeScreen(
         }
     }
 
-    // 添加好友弹窗（支持输入等级）
+    // 注意：if (showAddDialog) 必须放在 Scaffold 大括号外面，确保任何模式下都能弹出
     if (showAddDialog) {
         var inputName by remember { mutableStateOf("") }
         var inputLevel by remember { mutableStateOf("1") }
@@ -116,41 +135,6 @@ fun HomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("取消")
-                }
-            }
-        )
-    }
-
-    // 编辑等级弹窗（仅在编辑模式下点击等级徽章触发）
-    editingLevelFriend?.let { friend ->
-        var newLevelText by remember { mutableStateOf(friend.level.toString()) }
-        AlertDialog(
-            onDismissRequest = { editingLevelFriend = null },
-            title = { Text("修改 ${friend.name} 的等级") },
-            text = {
-                OutlinedTextField(
-                    value = newLevelText,
-                    onValueChange = { newLevelText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("新等级") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val lv = newLevelText.toIntOrNull()?.coerceAtLeast(1) ?: friend.level
-                        viewModel.updateLevel(friend, lv)
-                        editingLevelFriend = null
-                    }
-                ) {
-                    Text("保存")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingLevelFriend = null }) {
                     Text("取消")
                 }
             }
@@ -248,29 +232,56 @@ fun FriendRowItem(
                     }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (friend.sentToday) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = {
-                                Text(
-                                    "今日已送",
-                                    fontSize = MaterialTheme.typography.labelSmall.fontSize
-                                )
+                // 非编辑模式：固定展示「今日已送/未送」和「今日已收/未收」两个不可点击的标识
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SuggestionChip(
+                        onClick = {},
+                        enabled = false, // 不可点击，仅在编辑模式下可操作
+                        label = {
+                            Text(
+                                text = if (friend.sentToday) "今日已送" else "今日未送",
+                                fontSize = MaterialTheme.typography.labelSmall.fontSize
+                            )
+                        },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            disabledContainerColor = if (friend.sentToday) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                Color.Transparent
+                            },
+                            disabledLabelColor = if (friend.sentToday) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                Color.Gray
                             }
                         )
-                    }
-                    if (friend.receivedToday) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = {
-                                Text(
-                                    "今日已收",
-                                    fontSize = MaterialTheme.typography.labelSmall.fontSize
-                                )
+                    )
+
+                    SuggestionChip(
+                        onClick = {},
+                        enabled = false,
+                        label = {
+                            Text(
+                                text = if (friend.receivedToday) "今日已收" else "今日未收",
+                                fontSize = MaterialTheme.typography.labelSmall.fontSize
+                            )
+                        },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            disabledContainerColor = if (friend.receivedToday) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                Color.Transparent
+                            },
+                            disabledLabelColor = if (friend.receivedToday) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                Color.Gray
                             }
                         )
-                    }
+                    )
                 }
             }
         }
