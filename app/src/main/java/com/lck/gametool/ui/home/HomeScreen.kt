@@ -21,7 +21,10 @@ import com.lck.gametool.data.Friend
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onFriendClick: (Long) -> Unit = {}, // 新增跳转回调
+    viewModel: HomeViewModel = hiltViewModel()
+) {
     val friends by viewModel.friends.collectAsState()
 
     var isEditMode by remember { mutableStateOf(false) }
@@ -62,6 +65,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 FriendRowItem(
                     friend = friend,
                     isEditMode = isEditMode,
+                    onClick = { if (!isEditMode) onFriendClick(friend.id) },
                     onToggleSent = { viewModel.toggleSent(friend) },
                     onToggleReceived = { viewModel.toggleReceived(friend) },
                     onDelete = { viewModel.deleteFriend(friend) },
@@ -162,10 +166,13 @@ fun FriendRowItem(
     onToggleSent: () -> Unit,
     onToggleReceived: () -> Unit,
     onDelete: () -> Unit,
-    onEditLevelClick: () -> Unit
+    onEditLevelClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !isEditMode, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
@@ -245,13 +252,23 @@ fun FriendRowItem(
                     if (friend.sentToday) {
                         SuggestionChip(
                             onClick = { },
-                            label = { Text("今日已送", fontSize = MaterialTheme.typography.labelSmall.fontSize) }
+                            label = {
+                                Text(
+                                    "今日已送",
+                                    fontSize = MaterialTheme.typography.labelSmall.fontSize
+                                )
+                            }
                         )
                     }
                     if (friend.receivedToday) {
                         SuggestionChip(
                             onClick = { },
-                            label = { Text("今日已收", fontSize = MaterialTheme.typography.labelSmall.fontSize) }
+                            label = {
+                                Text(
+                                    "今日已收",
+                                    fontSize = MaterialTheme.typography.labelSmall.fontSize
+                                )
+                            }
                         )
                     }
                 }

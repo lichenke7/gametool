@@ -26,23 +26,24 @@ class FriendRepository @Inject constructor(
     // 切换送礼状态
     suspend fun toggleSent(friend: Friend) {
         val today = getTodayDateString()
-        val newSentToday = !friend.sentToday
+        val currentlySentToday = friend.lastSentDate == today
+        val newSentToday = !currentlySentToday
         val updated = friend.copy(
             sentToday = newSentToday,
             totalSent = if (newSentToday) friend.totalSent + 1 else (friend.totalSent - 1).coerceAtLeast(0),
-            lastSentDate = if (newSentToday) today else friend.lastSentDate
+            lastSentDate = if (newSentToday) today else "" // 取消时清空今天日期
         )
         friendDao.updateFriend(updated)
     }
 
-    // 切换收礼状态
     suspend fun toggleReceived(friend: Friend) {
         val today = getTodayDateString()
-        val newReceivedToday = !friend.receivedToday
+        val currentlyReceivedToday = friend.lastReceivedDate == today
+        val newReceivedToday = !currentlyReceivedToday
         val updated = friend.copy(
             receivedToday = newReceivedToday,
             totalReceived = if (newReceivedToday) friend.totalReceived + 1 else (friend.totalReceived - 1).coerceAtLeast(0),
-            lastReceivedDate = if (newReceivedToday) today else friend.lastReceivedDate
+            lastReceivedDate = if (newReceivedToday) today else "" // 取消时清空今天日期
         )
         friendDao.updateFriend(updated)
     }
@@ -61,4 +62,6 @@ class FriendRepository @Inject constructor(
             friendDao.updateFriend(friend.copy(level = newLevel))
         }
     }
+
+    fun getFriendById(friendId: Long): Flow<Friend?> = friendDao.getFriendById(friendId)
 }

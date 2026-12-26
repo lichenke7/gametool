@@ -31,4 +31,6 @@ interface FriendDao {
     @Query("UPDATE friends SET sentToday = 0, receivedToday = 0")
     suspend fun resetDailyStatus()
 
+    @Query("SELECT * FROM friends WHERE id = :friendId")
+    fun getFriendById(friendId: Long): Flow<Friend?>
 }
