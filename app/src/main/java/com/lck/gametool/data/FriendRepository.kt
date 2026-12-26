@@ -3,52 +3,62 @@ package com.lck.gametool.data
 import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
 import java.util.*
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class FriendRepository(private val friendDao: FriendDao) {
-
+@Singleton
+class FriendRepository @Inject constructor(
+    private val friendDao: FriendDao
+) {
     fun getAllFriends(): Flow<List<Friend>> = friendDao.getAllFriends()
-
-    suspend fun insertFriend(friend: Friend) {
-        friendDao.insertFriend(friend)
-    }
-
-    suspend fun deleteFriend(friend: Friend) {
-        friendDao.deleteFriend(friend)
-    }
 
     private fun getTodayDateString(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     }
 
-    // 切换“赠送”状态
-    suspend fun toggleSentStatus(friend: Friend) {
-        val today = getTodayDateString()
-        val isNowSent = !friend.sentToday
-
-        val updatedFriend = friend.copy(
-            sentToday = isNowSent,
-            totalSent = if (isNowSent) friend.totalSent + 1 else (friend.totalSent - 1).coerceAtLeast(0),
-            // 如果切为已赠送，更新赠送日期为今天；如果反选，保持原日期不变或可自行调整
-            lastSentDate = if (isNowSent) today else friend.lastSentDate
-        )
-        friendDao.updateFriend(updatedFriend)
+    // 新增 level 参数
+    suspend fun addFriend(name: String, level: Int = 1) {
+        if (name.isNotBlank()) {
+            friendDao.insertFriend(Friend(name = name.trim(), level = level))
+        }
     }
 
-    // 切换“收到”状态
-    suspend fun toggleReceivedStatus(friend: Friend) {
+    // 切换送礼状态
+    suspend fun toggleSent(friend: Friend) {
         val today = getTodayDateString()
-        val isNowReceived = !friend.receivedToday
-
-        val updatedFriend = friend.copy(
-            receivedToday = isNowReceived,
-            totalReceived = if (isNowReceived) friend.totalReceived + 1 else (friend.totalReceived - 1).coerceAtLeast(0),
-            // 如果切为已收到，更新收到日期为今天
-            lastReceivedDate = if (isNowReceived) today else friend.lastReceivedDate
+        val newSentToday = !friend.sentToday
+        val updated = friend.copy(
+            sentToday = newSentToday,
+            totalSent = if (newSentToday) friend.totalSent + 1 else (friend.totalSent - 1).coerceAtLeast(0),
+            lastSentDate = if (newSentToday) today else friend.lastSentDate
         )
-        friendDao.updateFriend(updatedFriend)
+        friendDao.updateFriend(updated)
     }
 
-    suspend fun resetDailyStatus() {
-        friendDao.resetDailyStatus()
+    // 切换收礼状态
+    suspend fun toggleReceived(friend: Friend) {
+        val today = getTodayDateString()
+        val newReceivedToday = !friend.receivedToday
+        val updated = friend.copy(
+            receivedToday = newReceivedToday,
+            totalReceived = if (newReceivedToday) friend.totalReceived + 1 else (friend.totalReceived - 1).coerceAtLeast(0),
+            lastReceivedDate = if (newReceivedToday) today else friend.lastReceivedDate
+        )
+        friendDao.updateFriend(updated)
+    }
+
+    suspend fun sendAll() = friendDao.sendAllGifts(getTodayDateString())
+
+    suspend fun receiveAll() = friendDao.receiveAllGifts(getTodayDateString())
+
+    suspend fun resetDaily() = friendDao.resetDailyStatus()
+
+    suspend fun deleteFriend(friend: Friend) = friendDao.deleteFriend(friend)
+
+    // 新增：更新好友等级
+    suspend fun updateLevel(friend: Friend, newLevel: Int) {
+        if (newLevel >= 1) {
+            friendDao.updateFriend(friend.copy(level = newLevel))
+        }
     }
 }

@@ -1,33 +1,34 @@
 package com.lck.gametool.data
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Update
+import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FriendDao {
 
-    // 获取所有好友列表（按 ID 倒序，新添加的在前面）
-    @Query("SELECT * FROM friends ORDER BY id DESC")
+    // 按名称首字母升序排列（忽略大小写）
+    @Query("SELECT * FROM friends ORDER BY name COLLATE NOCASE ASC")
     fun getAllFriends(): Flow<List<Friend>>
 
-    // 插入新好友
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFriend(friend: Friend)
 
-    // 更新好友状态信息（包括收发状态、次数和最后操作时间）
     @Update
     suspend fun updateFriend(friend: Friend)
 
-    // 删除好友
     @Delete
     suspend fun deleteFriend(friend: Friend)
 
-    // 重置今日收发状态（保留历史总数和最近操作日期）
+    // 一键送礼：更新未赠送的好友
+    @Query("UPDATE friends SET sentToday = 1, totalSent = totalSent + 1, lastSentDate = :todayDate WHERE sentToday = 0")
+    suspend fun sendAllGifts(todayDate: String)
+
+    // 一键收礼：更新未收取的好友
+    @Query("UPDATE friends SET receivedToday = 1, totalReceived = totalReceived + 1, lastReceivedDate = :todayDate WHERE receivedToday = 0")
+    suspend fun receiveAllGifts(todayDate: String)
+
+    // 重置今日互送状态
     @Query("UPDATE friends SET sentToday = 0, receivedToday = 0")
     suspend fun resetDailyStatus()
+
 }

@@ -8,6 +8,7 @@ data class Friend(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val name: String,
+    val level: Int = 1, // 新增：好友等级，默认 1 级
 
     // 今日状态
     val sentToday: Boolean = false,

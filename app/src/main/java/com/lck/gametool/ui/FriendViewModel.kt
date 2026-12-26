@@ -54,19 +54,19 @@ class FriendViewModel(application: Application) : AndroidViewModel(application) 
     fun addFriend(name: String) {
         if (name.isBlank()) return
         viewModelScope.launch {
-            repository.insertFriend(Friend(name = name.trim()))
+            repository.addFriend(name.trim())
         }
     }
 
     fun toggleSentStatus(friend: Friend) {
         viewModelScope.launch {
-            repository.toggleSentStatus(friend)
+            repository.toggleSent(friend)
         }
     }
 
     fun toggleReceivedStatus(friend: Friend) {
         viewModelScope.launch {
-            repository.toggleReceivedStatus(friend)
+            repository.toggleReceived(friend)
         }
     }
 
@@ -78,7 +78,7 @@ class FriendViewModel(application: Application) : AndroidViewModel(application) 
 
     fun manualResetDaily() {
         viewModelScope.launch {
-            repository.resetDailyStatus()
+            repository.resetDaily()
         }
     }
 }
