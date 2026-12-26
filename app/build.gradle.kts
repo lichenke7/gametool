@@ -10,7 +10,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.lck.gametool"
+        applicationId = "com.lck.gametool.test"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
